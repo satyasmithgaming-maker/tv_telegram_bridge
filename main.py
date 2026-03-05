@@ -11,17 +11,12 @@ TELEGRAM_API_URL = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessag
 
 @app.post("/tv-webhook")
 async def tv_webhook(request: Request):
-    # Try JSON, fall back to raw text
+    # Always treat incoming content as plain text
+    raw = await request.body()
     try:
-        data = await request.json()
-        if isinstance(data, dict):
-            msg = data.get("message") or data.get("text") or str(data)
-        else:
-            msg = str(data)
+        msg = raw.decode("utf-8")
     except Exception:
-        # TradingView often sends raw text, not JSON
-        raw = await request.body()
-        msg = raw.decode("utf-8") if isinstance(raw, (bytes, bytearray)) else str(raw)
+        msg = str(raw)
 
     async with httpx.AsyncClient(timeout=10) as client:
         await client.post(
